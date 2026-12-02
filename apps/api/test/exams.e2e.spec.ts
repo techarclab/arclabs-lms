@@ -140,7 +140,11 @@ describe('Examinations', () => {
 
   describe('exam builder', () => {
     it('refuses to publish until ready, then publishes', async () => {
-      const created = await staff().post('/exams', { title: 'IoT Mid-term', durationMinutes: 30 });
+      const created = await staff().post('/exams', {
+        folder: 'Semester 1',
+        title: 'IoT Mid-term',
+        durationMinutes: 30,
+      });
       expect(created.status).toBe(201);
       examId = created.body.id;
       expect(created.body.publishIssues.length).toBeGreaterThan(0);
@@ -389,7 +393,11 @@ describe('Examinations', () => {
     let strictId: string;
 
     it('defaults new exams to strict mode with the camera on', async () => {
-      const created = await staff().post('/exams', { title: 'Strict quiz', durationMinutes: 20 });
+      const created = await staff().post('/exams', {
+        folder: 'Semester 1',
+        title: 'Strict quiz',
+        durationMinutes: 20,
+      });
       strictId = created.body.id;
       expect(created.body).toMatchObject({ maxViolations: 1, requireCamera: true });
       await staff().put(`/exams/${strictId}/questions`, { questionIds: [qIds.sc, qIds.tf] });
@@ -460,9 +468,15 @@ describe('Examinations', () => {
       expect((await staff().get(`/exams/${strictId}/analytics`)).body.questions.length).toBe(2);
       // Can't change or author anything
       expect((await v.get(`/exams/${examId}`)).status).toBe(403);
-      expect((await v.post('/exams', { title: 'Nope nope', durationMinutes: 10 })).status).toBe(
-        403,
-      );
+      expect(
+        (
+          await v.post('/exams', {
+            folder: 'Semester 1',
+            title: 'Nope nope',
+            durationMinutes: 10,
+          })
+        ).status,
+      ).toBe(403);
       expect((await v.patch(`/exams/${strictId}`, { title: 'Changed title' })).status).toBe(403);
       expect((await v.post(`/exams/${strictId}/unpublish`)).status).toBe(403);
       expect((await v.get('/questions')).status).toBe(403);

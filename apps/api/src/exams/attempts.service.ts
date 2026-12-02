@@ -227,6 +227,7 @@ export class AttemptsService {
       organizationId: exam.organizationId,
       organizationName: org?.name ?? '',
       title: exam.title,
+      folder: exam.folder,
       state,
       startsAt: exam.startsAt?.toISOString() ?? null,
       endsAt: win.endsAt?.toISOString() ?? null,

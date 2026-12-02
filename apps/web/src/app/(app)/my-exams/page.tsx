@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardList,
   FileQuestion,
+  Folder,
   Hourglass,
   PlayCircle,
   Timer,
@@ -19,8 +21,22 @@ import { formatDateTime, timeUntil } from '@/lib/format';
 import { useApi } from '@/lib/use-api';
 
 export default function MyExamsPage() {
-  const { data, isLoading } = useApi<MyExamItem[]>('/my/exams', { refreshInterval: 30_000 });
-  const live = (data ?? []).filter(
+  const { data: all, isLoading } = useApi<MyExamItem[]>('/my/exams', { refreshInterval: 30_000 });
+  // Folders such as "Semester 1" / "Semester 2": the latest one is shown first.
+  const folders = useMemo(
+    () =>
+      [...new Set((all ?? []).map((e) => e.folder).filter((f): f is string => Boolean(f)))].sort(
+        (a, b) => a.localeCompare(b, undefined, { numeric: true }),
+      ),
+    [all],
+  );
+  const [folder, setFolder] = useState<string | null>(null); // null = not chosen yet
+  useEffect(() => {
+    if (folder === null && folders.length) setFolder(folders.at(-1)!);
+  }, [folders, folder]);
+  const data = all?.filter((e) => !folder || e.folder === folder);
+  // Live exams are always shown, whatever folder is selected.
+  const live = (all ?? []).filter(
     (e) => e.state === 'LIVE' && (e.canStart || e.inProgressAttemptId),
   );
   const upcoming = (data ?? [])
@@ -35,13 +51,32 @@ export default function MyExamsPage() {
         title="My exams"
         description="Exams assigned to you. Results appear the moment you submit."
       />
+      {folders.length > 1 && (
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <Folder className="size-4 text-ink-400" />
+          {[...folders, ''].map((f) => (
+            <button
+              key={f || 'all'}
+              onClick={() => setFolder(f)}
+              className={cn(
+                'rounded-full border px-3 py-1 text-[13px] font-medium transition',
+                folder === f
+                  ? 'border-brand-500 bg-brand-50 text-brand-700'
+                  : 'border-ink-200 bg-white text-ink-600 hover:border-ink-300',
+              )}
+            >
+              {f || 'All'}
+            </button>
+          ))}
+        </div>
+      )}
       {isLoading && (
         <div className="grid gap-4 md:grid-cols-2">
           <Skeleton className="h-40 rounded-2xl" />
           <Skeleton className="h-40 rounded-2xl" />
         </div>
       )}
-      {data && data.length === 0 && (
+      {all && all.length === 0 && (
         <Card>
           <EmptyState
             icon={<ClipboardList />}

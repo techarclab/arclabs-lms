@@ -75,7 +75,13 @@ describe('AI-marked coding questions and stopping an exam', () => {
   });
 
   it('students see the marking scheme, Run only compiles, and marks are partial', async () => {
-    examId = (await staff().post('/exams', { title: 'Embedded', durationMinutes: 30 })).body.id;
+    examId = (
+      await staff().post('/exams', {
+        folder: 'Semester 1',
+        title: 'Embedded',
+        durationMinutes: 30,
+      })
+    ).body.id;
     await staff().put(`/exams/${examId}/questions`, { questionIds: [questionId] });
     await staff().put(`/exams/${examId}/audience`, { assignToAll: true });
     const now = Date.now();
@@ -215,7 +221,13 @@ describe('AI-marked coding questions and stopping an exam', () => {
     fakeAi.down = false;
     const learner = (await makeUser(prisma, { memberOf: [{ orgId: orgA, roles: ['LEARNER'] }] }))
       .token;
-    const ex = (await staff().post('/exams', { title: 'IoT', durationMinutes: 30 })).body.id;
+    const ex = (
+      await staff().post('/exams', {
+        folder: 'Semester 1',
+        title: 'IoT',
+        durationMinutes: 30,
+      })
+    ).body.id;
     await staff().put(`/exams/${ex}/questions`, { questionIds: [questionId] });
     await staff().put(`/exams/${ex}/audience`, { assignToAll: true });
     const now = Date.now();

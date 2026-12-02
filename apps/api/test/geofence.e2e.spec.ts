@@ -67,6 +67,7 @@ describe('On-campus exams (geofence)', () => {
     });
     examId = (
       await faculty().post('/exams', {
+        folder: 'Semester 1',
         title: 'Unit 5',
         durationMinutes: 30,
         requireOnCampus: true,

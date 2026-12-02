@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Clock,
   FileQuestion,
+  Folder,
   Plus,
   Search,
   Timer,
@@ -29,7 +30,13 @@ import {
   Skeleton,
 } from '@arc/ui';
 import { hasPermission, type OrgRole } from '@arc/types';
+import { NO_FOLDER } from '@arc/validation';
 import { ExamStateBadge } from '@/components/exams/badges';
+import {
+  ExamFolderPicker,
+  latestFolder,
+  useExamFolders,
+} from '@/components/exams/ExamFolderPicker';
 import { useOrg } from '@/components/providers/OrgProvider';
 import { OrgRequired } from '@/components/shell/OrgRequired';
 import { PageHeader } from '@/components/shell/PageHeader';
@@ -66,6 +73,35 @@ function ExamList({ orgId }: { orgId: string }) {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  // Folder shown (e.g. "Semester 2"); remembered per browser. '' = all folders.
+  const [folder, setFolderState] = useState('');
+  useEffect(() => {
+    try {
+      setFolderState(localStorage.getItem(`examFolder:${orgId}`) ?? '');
+    } catch {
+      /* storage unavailable */
+    }
+  }, [orgId]);
+  const setFolder = (f: string) => {
+    setFolderState(f);
+    try {
+      localStorage.setItem(`examFolder:${orgId}`, f);
+    } catch {
+      /* storage unavailable */
+    }
+  };
+  const { data: folders } = useExamFolders(orgId);
+  useEffect(() => {
+    // A remembered folder that no longer exists falls back to all folders.
+    if (
+      folders &&
+      folder &&
+      folder !== NO_FOLDER &&
+      !folders.folders.some((f) => f.name === folder)
+    )
+      setFolder('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folders]);
   useEffect(() => {
     const t = setTimeout(() => setQ(search), 250);
     return () => clearTimeout(t);
@@ -75,8 +111,9 @@ function ExamList({ orgId }: { orgId: string }) {
     const sp = new URLSearchParams({ pageSize: '50' });
     if (tab !== 'ALL') sp.set('state', tab);
     if (q) sp.set('search', q);
+    if (folder) sp.set('folder', folder);
     return `/exams?${sp}`;
-  }, [tab, q]);
+  }, [tab, q, folder]);
   const { data, isLoading } = useApi<Paginated<ExamSummary>>(query, {
     orgId,
     keepPreviousData: true,
@@ -107,6 +144,33 @@ function ExamList({ orgId }: { orgId: string }) {
           )
         }
       />
+
+      {folders && (folders.folders.length > 0 || folders.unfiled > 0) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Folder className="size-4 text-ink-400" />
+          {[
+            { key: '', label: 'All folders', count: null as number | null },
+            ...folders.folders.map((f) => ({ key: f.name, label: f.name, count: f.count })),
+            ...(folders.unfiled
+              ? [{ key: NO_FOLDER, label: 'No folder', count: folders.unfiled }]
+              : []),
+          ].map((f) => (
+            <button
+              key={f.key || 'all'}
+              onClick={() => setFolder(f.key)}
+              className={cn(
+                'rounded-full border px-3 py-1 text-[13px] font-medium transition',
+                folder === f.key
+                  ? 'border-brand-500 bg-brand-50 text-brand-700'
+                  : 'border-ink-200 bg-white text-ink-600 hover:border-ink-300',
+              )}
+            >
+              {f.label}
+              {f.count !== null && <span className="ml-1.5 text-ink-400">{f.count}</span>}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex rounded-lg bg-ink-100/80 p-0.5">
@@ -202,6 +266,11 @@ function ExamList({ orgId }: { orgId: string }) {
                       <h3 className="truncate text-[16px] font-semibold text-ink-900 group-hover:text-brand-700">
                         {e.title}
                       </h3>
+                      {!folder && e.folder && (
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-400">
+                          <Folder className="size-3" /> {e.folder}
+                        </p>
+                      )}
                     </div>
                     {e.state !== 'DRAFT' && (
                       <span className="flex items-center gap-1 rounded-lg bg-ink-50 px-2 py-1 text-xs font-medium text-ink-600">
@@ -264,6 +333,7 @@ function ExamList({ orgId }: { orgId: string }) {
         open={createOpen}
         onOpenChange={setCreateOpen}
         orgId={orgId}
+        defaultFolder={folder && folder !== NO_FOLDER ? folder : latestFolder(folders)}
         onCreated={(id) => router.push(`/exams/${id}`)}
       />
     </>
@@ -274,27 +344,34 @@ function CreateExamDialog({
   open,
   onOpenChange,
   orgId,
+  defaultFolder,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   orgId: string;
+  defaultFolder: string;
   onCreated: (id: string) => void;
 }) {
   const mutate = useApiMutation();
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState('60');
+  const [folder, setFolder] = useState(defaultFolder);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) {
       setTitle('');
       setDuration('60');
-    }
-  }, [open]);
+    } else setFolder(defaultFolder);
+  }, [open, defaultFolder]);
   async function create(e: React.FormEvent) {
     e.preventDefault();
     if (title.trim().length < 3) {
       toast.error('Give the exam a title');
+      return;
+    }
+    if (!folder.trim()) {
+      toast.error('Choose the folder for this exam, e.g. Semester 2');
       return;
     }
     setBusy(true);
@@ -302,7 +379,7 @@ function CreateExamDialog({
       const exam = await mutate<ExamDetail>(
         '/exams',
         'POST',
-        { title, durationMinutes: Number(duration) || 60 },
+        { title, durationMinutes: Number(duration) || 60, folder: folder.trim() },
         orgId,
       );
       onCreated(exam.id);
@@ -337,6 +414,14 @@ function CreateExamDialog({
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
               />
+            </Field>
+            <Field
+              label="Folder"
+              htmlFor="ex-folder"
+              className="sm:col-span-2"
+              hint="Groups exams, e.g. Semester 1 / Semester 2. Change it later in Settings."
+            >
+              <ExamFolderPicker id="ex-folder" orgId={orgId} value={folder} onChange={setFolder} />
             </Field>
           </div>
           <div className="flex justify-end gap-3 rounded-b-2xl border-t border-ink-100 bg-ink-50/60 px-6 py-4">

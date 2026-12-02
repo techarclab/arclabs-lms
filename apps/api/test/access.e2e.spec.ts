@@ -84,7 +84,14 @@ describe('College access code (faculty, read-only)', () => {
 
   it('cannot change anything or reach personal routes', async () => {
     const v = orgApi(app, token, orgId);
-    expect((await v.post('/exams', { title: 'X' })).status).toBe(403);
+    expect(
+      (
+        await v.post('/exams', {
+          folder: 'Semester 1',
+          title: 'X',
+        })
+      ).status,
+    ).toBe(403);
     expect((await v.post('/departments', { name: 'ECE' })).status).toBe(403);
     expect((await v.post('/members', { email: 'a@b.c', roles: ['LEARNER'] })).status).toBe(403);
     expect((await v.get('/join-settings')).status).toBe(403);

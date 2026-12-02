@@ -295,6 +295,8 @@ export const examSettingsSchema = z.object({
   requireOnCampus: z.boolean(),
   /** Exams with sections: students finish one section before the next opens, and can't go back. */
   sectionsInOrder: z.boolean(),
+  /** Folder the exam belongs to, e.g. "Semester 2" (null = none). */
+  folder: folderName.nullable().transform((v) => v || null),
 });
 
 export const createExamSchema = examSettingsSchema.partial().extend({
@@ -347,6 +349,8 @@ export const listExamsQuery = paginationQuery.extend({
   state: z.enum(['DRAFT', 'SCHEDULED', 'LIVE', 'ENDED']).optional(),
   /** Exams this department takes (college-wide ones included). */
   departmentId: z.uuid().optional(),
+  /** Only exams in this folder (NO_FOLDER = exams without a folder). */
+  folder: folderName.optional(),
 });
 export type ListExamsQuery = z.infer<typeof listExamsQuery>;
 

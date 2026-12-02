@@ -34,6 +34,7 @@ import {
 } from '@arc/ui';
 import { toLocalInput } from '@/lib/format';
 import { useApi, useApiMutation } from '@/lib/use-api';
+import { ExamFolderPicker } from './ExamFolderPicker';
 
 const RESULT_OPTIONS: {
   value: ResultVisibilityName;
@@ -92,6 +93,7 @@ export function ExamSettingsForm({
           resultVisibility: s.resultVisibility,
           endsAt: s.endsAt ? new Date(s.endsAt).toISOString() : null,
           requireOnCampus: s.requireOnCampus,
+          folder: s.folder.trim() || null,
         }
       : {
           title: s.title,
@@ -111,6 +113,7 @@ export function ExamSettingsForm({
           requireCamera: s.requireCamera,
           requireOnCampus: s.requireOnCampus,
           sectionsInOrder: s.sectionsInOrder,
+          folder: s.folder.trim() || null,
         };
     setBusy(true);
     try {
@@ -131,8 +134,8 @@ export function ExamSettingsForm({
           <Lock className="mt-0.5 size-4 shrink-0" />
           <p>
             This exam is published, so timing, scoring and lockdown rules are locked. You can still
-            edit the title and instructions, extend the closing time, and change how results are
-            shown.
+            edit the title, folder and instructions, extend the closing time, and change how results
+            are shown.
           </p>
         </div>
       )}
@@ -147,9 +150,19 @@ export function ExamSettingsForm({
           </div>
         </CardHeader>
         <CardContent className="space-y-5">
-          <Field label="Title" htmlFor="s-title">
-            <Input id="s-title" value={s.title} onChange={(e) => set('title', e.target.value)} />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-[1fr_240px]">
+            <Field label="Title" htmlFor="s-title">
+              <Input id="s-title" value={s.title} onChange={(e) => set('title', e.target.value)} />
+            </Field>
+            <Field label="Folder" htmlFor="s-folder" required hint="e.g. Semester 2">
+              <ExamFolderPicker
+                id="s-folder"
+                orgId={orgId}
+                value={s.folder}
+                onChange={(v) => set('folder', v)}
+              />
+            </Field>
+          </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Window opens" htmlFor="s-start">
               <Input
@@ -414,6 +427,7 @@ function fromExam(e: ExamDetail) {
     requireCamera: e.requireCamera,
     requireOnCampus: e.requireOnCampus,
     sectionsInOrder: e.sectionsInOrder ?? false,
+    folder: e.folder ?? '',
   };
 }
 

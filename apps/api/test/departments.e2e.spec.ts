@@ -113,7 +113,10 @@ describe('Departments: own registration links, pages and department-only faculty
 
   it('department faculty create exams for their department and see only its students', async () => {
     const fac = orgApi(app, eceFaculty.token, orgId);
-    const ex = await fac.post('/exams', { title: 'ECE quiz' });
+    const ex = await fac.post('/exams', {
+      folder: 'Semester 1',
+      title: 'ECE quiz',
+    });
     expect(ex.status).toBe(201);
     expect(ex.body.audience).toMatchObject({ assignToAll: false, departments: [{ id: ece }] });
     // can't widen to the whole college or another department
@@ -127,12 +130,18 @@ describe('Departments: own registration links, pages and department-only faculty
     ).toBe(403);
 
     // admin's college-wide exam: visible (read) but not editable; a CSE-only exam is hidden
-    const all = await orgApi(app, admin, orgId).post('/exams', { title: 'College exam' });
+    const all = await orgApi(app, admin, orgId).post('/exams', {
+      folder: 'Semester 1',
+      title: 'College exam',
+    });
     await orgApi(app, admin, orgId).put(`/exams/${all.body.id}/audience`, {
       assignToAll: true,
       departmentIds: [],
     });
-    const cseExam = await orgApi(app, admin, orgId).post('/exams', { title: 'CSE only' });
+    const cseExam = await orgApi(app, admin, orgId).post('/exams', {
+      folder: 'Semester 1',
+      title: 'CSE only',
+    });
     await orgApi(app, admin, orgId).put(`/exams/${cseExam.body.id}/audience`, {
       assignToAll: false,
       departmentIds: [cse],

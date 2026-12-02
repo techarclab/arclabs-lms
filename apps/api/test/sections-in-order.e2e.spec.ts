@@ -42,6 +42,7 @@ describe('Sections one at a time', () => {
       );
     examId = (
       await faculty().post('/exams', {
+        folder: 'Semester 1',
         title: 'Round 1',
         durationMinutes: 30,
         requireCamera: false,
@@ -50,7 +51,11 @@ describe('Sections one at a time', () => {
       })
     ).body.id;
     expect((await faculty().get(`/exams/${examId}`)).body.sectionsInOrder).toBe(true);
-    const plain = await faculty().post('/exams', { title: 'Free sections', durationMinutes: 30 });
+    const plain = await faculty().post('/exams', {
+      folder: 'Semester 1',
+      title: 'Free sections',
+      durationMinutes: 30,
+    });
     expect(plain.body.sectionsInOrder).toBe(false); // students move freely by default
     await faculty().put(`/exams/${examId}/questions`, {
       questionIds: ids,

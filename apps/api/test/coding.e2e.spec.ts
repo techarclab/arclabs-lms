@@ -117,7 +117,13 @@ describe('Coding questions', () => {
   });
 
   it('delivers only sample tests and runs them during the exam', async () => {
-    examId = (await staff().post('/exams', { title: 'Coding round', durationMinutes: 30 })).body.id;
+    examId = (
+      await staff().post('/exams', {
+        folder: 'Semester 1',
+        title: 'Coding round',
+        durationMinutes: 30,
+      })
+    ).body.id;
     await staff().put(`/exams/${examId}/questions`, { questionIds: [questionId] });
     await staff().put(`/exams/${examId}/audience`, { assignToAll: false, userIds: [l1Id, l2Id] });
     const now = Date.now();

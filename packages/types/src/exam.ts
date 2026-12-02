@@ -152,6 +152,14 @@ export interface ExamSettings {
   requireOnCampus: boolean;
   /** Exams with sections: one section at a time, no going back. */
   sectionsInOrder: boolean;
+  /** Folder the exam belongs to, e.g. "Semester 2". */
+  folder: string | null;
+}
+
+export interface ExamFolders {
+  folders: { name: string; count: number }[];
+  /** Exams in no folder. */
+  unfiled: number;
 }
 
 export interface ExamSummary extends ExamSettings {
@@ -186,6 +194,8 @@ export interface MyExamItem {
   organizationId: string;
   organizationName: string;
   title: string;
+  /** e.g. "Semester 2" */
+  folder: string | null;
   state: ExamState;
   startsAt: string | null;
   endsAt: string | null;

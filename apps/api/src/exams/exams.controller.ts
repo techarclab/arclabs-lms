@@ -263,6 +263,13 @@ export class ExamsController {
     return this.exams.list(org.organizationId, q, this.exams.scopeWhere(org, u.id));
   }
 
+  /** Exam folders (e.g. Semester 1, Semester 2) with their exam counts. */
+  @Get('folders')
+  @RequirePermission('exam.results.view')
+  folders(@CurrentUser() u: User, @OrgContext() org: OrgContextInfo) {
+    return this.exams.folders(org.organizationId, this.exams.scopeWhere(org, u.id));
+  }
+
   @Post()
   create(
     @CurrentUser() u: User,

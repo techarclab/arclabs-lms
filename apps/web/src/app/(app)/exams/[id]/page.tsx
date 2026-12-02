@@ -224,6 +224,17 @@ function Builder({ id, orgId }: { id: string; orgId: string }) {
             </Button>
           </div>
           <p className="mt-1 text-sm text-ink-500">
+            {exam.folder ? (
+              <span className="font-medium text-ink-700">{exam.folder} · </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setTab('settings')}
+                className="font-medium text-amber-700 hover:underline"
+              >
+                No folder — choose one ·{' '}
+              </button>
+            )}
             {exam.questionCount} questions · {exam.totalMarks} marks · {exam.durationMinutes} min ·{' '}
             {exam.assignedCount} candidates
             {exam.startsAt && (

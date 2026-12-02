@@ -41,7 +41,12 @@ describe('Deleting questions and folders', () => {
     await make('Unused question two', 'Old paper');
     const used = await make('Question in an exam', 'Old paper');
     const keep = await make('Another folder question', 'Keep');
-    const exam = (await faculty().post('/exams', { title: 'Round 1' })).body.id;
+    const exam = (
+      await faculty().post('/exams', {
+        folder: 'Semester 1',
+        title: 'Round 1',
+      })
+    ).body.id;
     await faculty().put(`/exams/${exam}/questions`, { questionIds: [used] });
 
     expect(

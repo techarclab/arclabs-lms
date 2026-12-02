@@ -33,7 +33,13 @@ describe('Notification bell', () => {
         { text: '1883', correct: false },
       ],
     });
-    examId = (await staff.post('/exams', { title: 'Unit 5 test', durationMinutes: 30 })).body.id;
+    examId = (
+      await staff.post('/exams', {
+        folder: 'Semester 1',
+        title: 'Unit 5 test',
+        durationMinutes: 30,
+      })
+    ).body.id;
     await staff.put(`/exams/${examId}/questions`, { questionIds: [q.body.id] });
     await staff.put(`/exams/${examId}/audience`, { assignToAll: true });
     const now = Date.now();

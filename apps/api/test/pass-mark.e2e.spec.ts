@@ -17,7 +17,12 @@ describe('Pass mark after the exam, and the next round for those who passed', ()
 
   async function exam(title: string) {
     const id = (
-      await faculty().post('/exams', { title, durationMinutes: 30, requireCamera: false })
+      await faculty().post('/exams', {
+        folder: 'Semester 1',
+        title,
+        durationMinutes: 30,
+        requireCamera: false,
+      })
     ).body.id as string;
     await faculty().put(`/exams/${id}/questions`, { questionIds: qs });
     const now = Date.now();

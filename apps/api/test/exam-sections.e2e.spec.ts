@@ -41,6 +41,7 @@ describe('Exam sections', () => {
     for (let i = 1; i <= 4; i++) tech.push(await question(`Technical ${i}`, 'Technical'));
     examId = (
       await faculty().post('/exams', {
+        folder: 'Semester 1',
         title: 'Round 1',
         durationMinutes: 90,
         requireCamera: false,

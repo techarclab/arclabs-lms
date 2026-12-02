@@ -5,7 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { ExamDetail, ExamState, ExamSummary, Paginated } from '@arc/types';
+import type { ExamDetail, ExamFolders, ExamState, ExamSummary, Paginated } from '@arc/types';
+import { NO_FOLDER } from '@arc/validation';
 import type {
   CreateExamParsed,
   ListExamsQuery,
@@ -104,6 +105,7 @@ export class ExamsService {
       status: { not: 'ARCHIVED' },
       ...(q.state ? stateWhere[q.state] : {}),
       ...(q.search ? { title: { contains: q.search, mode: 'insensitive' } } : {}),
+      ...(q.folder !== undefined ? { folder: q.folder === NO_FOLDER ? null : q.folder } : {}),
       ...scope,
       ...(q.departmentId
         ? {
@@ -134,6 +136,20 @@ export class ExamsService {
     ]);
     const data = await Promise.all(rows.map((r) => this.summarize(r)));
     return { data, meta: { page: q.page, pageSize: q.pageSize, total } };
+  }
+
+  /** Exam folders with how many exams each holds (what this faculty member can see). */
+  async folders(orgId: string, scope: Prisma.QuizWhereInput = {}): Promise<ExamFolders> {
+    const groups = await this.prisma.quiz.groupBy({
+      by: ['folder'],
+      where: { organizationId: orgId, courseId: null, status: { not: 'ARCHIVED' }, ...scope },
+      _count: { _all: true },
+    });
+    const folders = groups
+      .filter((g) => g.folder)
+      .map((g) => ({ name: g.folder!, count: g._count._all }))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    return { folders, unfiled: groups.find((g) => !g.folder)?._count._all ?? 0 };
   }
 
   async get(orgId: string, id: string): Promise<ExamDetail> {
@@ -208,6 +224,7 @@ export class ExamsService {
       requireCamera: exam.requireCamera,
       requireOnCampus: exam.requireOnCampus,
       sectionsInOrder: exam.sectionsInOrder,
+      folder: exam.folder,
       state: examState(exam),
       questionCount: exam.questions.length,
       totalMarks: exam.questions.reduce((s, q) => s + q.question.points, 0),
@@ -232,6 +249,7 @@ export class ExamsService {
 
   private publishIssues(exam: ExamRow, s: ExamSummary): string[] {
     const issues: string[] = [];
+    if (!exam.folder) issues.push('Choose the folder for this exam (e.g. Semester 2) in Settings');
     if (s.questionCount === 0) issues.push('Add at least one question');
     if (!exam.timeLimitMinutes) issues.push('Set the exam duration');
     if (!exam.startsAt || !exam.endsAt) issues.push('Set when the exam window opens and closes');
@@ -278,6 +296,7 @@ export class ExamsService {
         requireCamera: input.requireCamera ?? true,
         requireOnCampus: input.requireOnCampus ?? false,
         sectionsInOrder: input.sectionsInOrder ?? false,
+        folder: input.folder ?? null,
       },
     });
     await this.audit.log({
@@ -304,6 +323,7 @@ export class ExamsService {
         'resultVisibility',
         'endsAt',
         'requireOnCampus',
+        'folder',
       ]);
       const blocked = Object.keys(input).filter((k) => !allowed.has(k));
       if (blocked.length) {
